@@ -1,0 +1,6 @@
+---
+app_image: "ghcr.io/dazavik/devops-ci-app"
+app_tag: "8b42c3361aeb545e42706251625cebf94d795816"
+app_container_name: "devops-ci-app"
+app_host_port: 5000
+app_internal_port: 5000
