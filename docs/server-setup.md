@@ -201,3 +201,36 @@ Redis получен из публичного кэша mirror.gcr.io после
 `docker pull mirror.gcr.io/library/redis:7-alpine`, затем
 `docker tag mirror.gcr.io/library/redis:7-alpine redis:7-alpine`.
 Данные Redis при down сохранились: счётчик 4 → 5; down -v для КР2 не выполнялся.
+
+## 11. Ansible
+
+Конфигурация чистой VM и развёртывание приложения описаны кодом в каталоге `ansible/`.
+
+- Управляющий узел: Ubuntu в WSL 2, проект лежит в домашнем каталоге пользователя.
+- Управляемый узел: `devops-vm`, адрес `192.168.56.101`, порт SSH 22.
+- `inventory/bootstrap.ini` используется один раз: вход `student` по паролю, пароль вводится интерактивно.
+- `inventory/prod.ini` используется далее: вход `devops` по отдельному ключу `~/.ssh/devops_vm`.
+
+| Роль | Ответственность |
+| --- | --- |
+| base | проверка платформы, базовые пакеты, Docker Engine |
+| ssh | пользователь devops, ключ, sudo, политика SSH, UFW |
+| nginx | reverse proxy на порту 80 |
+| app | образ из GHCR, контейнер, проверка health |
+
+- Образ: `ghcr.io/dazavik/devops-ci-app`.
+- Развёрнутый SHA: `8b42c3361aeb545e42706251625cebf94d795816`.
+- Порт контейнера: `127.0.0.1:5000`, наружу открыт только Nginx на порту 80.
+- Проверка состояния: `http://192.168.56.101/health`.
+
+Команды выполняются из каталога `ansible/`:
+
+```bash
+ansible-galaxy collection install -r requirements.yml
+ansible-playbook -i inventory/bootstrap.ini site.yml --ask-pass --ask-become-pass
+ansible-playbook site.yml
+ansible-playbook verify.yml
+```
+
+Первая команда ставит коллекции, вторая выполняет первичный запуск, третья повторный, четвёртая аудит без изменений.
+Пароли и закрытый ключ в репозитории не хранятся.
